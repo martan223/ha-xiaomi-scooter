@@ -1,0 +1,340 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Výběr koloběžky",
+        "description": "Zapni koloběžku a zavři aplikaci Mi Home (připojená může být vždy jen jedna aplikace).",
+        "data": {
+          "address": "Koloběžka"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Nalezena koloběžka Xiaomi",
+        "description": "Nastavit {name}? Zapni koloběžku a zavři aplikaci Mi Home (připojená může být vždy jen jedna aplikace), pak potvrď."
+      },
+      "auth_method": {
+        "title": "Šifrovaný firmware",
+        "description": "Koloběžka používá novější šifrovaný protokol (MiAuth). Home Assistant potřebuje přihlašovací token.",
+        "menu_options": {
+          "register": "Spárovat Home Assistant (odpáruje Mi Home)",
+          "token": "Zadat existující token (Mi Home zůstane funkční)"
+        }
+      },
+      "token": {
+        "title": "Zadání tokenu",
+        "description": "24 hexadecimálních znaků (12 bajtů). Získáš ho nástrojem Xiaomi Cloud Tokens Extractor (přihlas se účtem Mi, ke kterému je koloběžka přiřazená; u BLE zařízení vypíše TOKEN). Experimentální – pokud ho koloběžka odmítne, použij spárování.",
+        "data": {
+          "token": "Token"
+        }
+      },
+      "register": {
+        "title": "Spárování Home Assistantu",
+        "description": "POZOR: koloběžka se odpáruje z Mi Home. Pokud ji později znovu přidáš do Mi Home, musí se Home Assistant spárovat znovu.\n\n1. Koloběžka zapnutá, Mi Home zavřené (ideálně vypnutý Bluetooth v telefonu).\n2. Potvrď – koloběžka pípne.\n3. Po každém pípnutí krátce stiskni tlačítko napájení (jen krátce!).\n\nMůže to trvat až 2 minuty."
+      },
+      "register_failed": {
+        "title": "Spárování selhalo",
+        "description": "Potvrzením to zkusíš znovu."
+      },
+      "reauth_confirm": {
+        "title": "Znovu ověřit {name}",
+        "description": "Koloběžka odmítla připojení (aktualizace firmwaru nebo nové spárování v Mi Home). Zapni ji, zavři Mi Home a potvrď."
+      }
+    },
+    "progress": {
+      "register": "Páruji… po každém pípnutí krátce stiskni tlačítko napájení na koloběžce."
+    },
+    "error": {
+      "cannot_connect": "Nepodařilo se připojit. Je koloběžka zapnutá, v dosahu a není k ní připojený telefon?",
+      "detect_failed": "Komunikace s koloběžkou selhala: {error}. Podrobnosti jsou v Nastavení → Systém → Protokoly (hledej xiaomi_scooter).",
+      "invalid_auth": "Koloběžka token odmítla.",
+      "invalid_token_format": "Token musí mít 24 hexadecimálních znaků.",
+      "register_failed": "Spárování se nedokončilo ({error}). Zkus to znovu a po pípnutí stiskni tlačítko napájení.",
+      "not_bound": "Koloběžka nemá DID – musí být aspoň jednou spárovaná s Mi Home.",
+      "unknown": "Neočekávaná chyba, viz log."
+    },
+    "abort": {
+      "already_configured": "Tahle koloběžka už je nastavená.",
+      "already_in_progress": "Nastavení už probíhá.",
+      "no_devices_found": "Bluetooth Home Assistantu nevidí žádnou koloběžku Xiaomi. Zapni ji a zkus to znovu.",
+      "reauth_successful": "Ověření proběhlo úspěšně."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení",
+        "data": {
+          "scan_interval": "Interval čtení při připojení (s)",
+          "energy_reset": "Nulování nabité / odebrané energie"
+        },
+        "data_description": {
+          "energy_reset": "Kdy obě počítadla energie začnou znovu od nuly. Měřiče spotřeby i panel Energie si s vynulováním poradí samy."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "speed": {
+        "name": "Rychlost"
+      },
+      "avg_speed": {
+        "name": "Průměrná rychlost"
+      },
+      "odometer": {
+        "name": "Celkem najeto"
+      },
+      "trip_distance": {
+        "name": "Ujeto od zapnutí"
+      },
+      "remaining_range": {
+        "name": "Odhadovaný dojezd"
+      },
+      "ride_time": {
+        "name": "Doba jízdy od zapnutí"
+      },
+      "power_on_time": {
+        "name": "Doba od zapnutí"
+      },
+      "total_ride_time": {
+        "name": "Celková doba jízdy"
+      },
+      "total_power_on_time": {
+        "name": "Celková doba zapnutí"
+      },
+      "frame_temperature": {
+        "name": "Teplota řídicí jednotky"
+      },
+      "battery_level": {
+        "name": "Baterie"
+      },
+      "bms_battery_level": {
+        "name": "Baterie (BMS)"
+      },
+      "battery_voltage": {
+        "name": "Napětí baterie"
+      },
+      "battery_current": {
+        "name": "Proud baterie"
+      },
+      "battery_power": {
+        "name": "Výkon baterie"
+      },
+      "charging_power": {
+        "name": "Nabíjecí výkon"
+      },
+      "discharge_power": {
+        "name": "Odebíraný výkon"
+      },
+      "energy_charged": {
+        "name": "Nabitá energie"
+      },
+      "energy_discharged": {
+        "name": "Odebraná energie"
+      },
+      "time_to_full": {
+        "name": "Do nabití zbývá"
+      },
+      "remaining_capacity": {
+        "name": "Zbývající kapacita"
+      },
+      "remaining_energy": {
+        "name": "Zbývající energie"
+      },
+      "full_capacity": {
+        "name": "Skutečná plná kapacita"
+      },
+      "design_capacity": {
+        "name": "Jmenovitá kapacita"
+      },
+      "capacity_ratio": {
+        "name": "Kapacita vůči nové"
+      },
+      "bms_health": {
+        "name": "Zdraví baterie (BMS)"
+      },
+      "cycles": {
+        "name": "Nabíjecí cykly"
+      },
+      "charge_count": {
+        "name": "Počet nabíjení"
+      },
+      "battery_temperature_1": {
+        "name": "Teplota baterie 1"
+      },
+      "battery_temperature_2": {
+        "name": "Teplota baterie 2"
+      },
+      "cell_min": {
+        "name": "Nejnižší článek"
+      },
+      "cell_max": {
+        "name": "Nejvyšší článek"
+      },
+      "cell_delta": {
+        "name": "Rozptyl článků"
+      },
+      "cell_voltage": {
+        "name": "Článek {index}"
+      },
+      "error_code": {
+        "name": "Kód chyby"
+      },
+      "warning_code": {
+        "name": "Kód varování"
+      },
+      "esc_firmware": {
+        "name": "Firmware ESC (DRV)"
+      },
+      "bms_firmware": {
+        "name": "Firmware BMS"
+      },
+      "ble_firmware": {
+        "name": "Firmware BLE"
+      },
+      "esc_serial": {
+        "name": "Sériové číslo"
+      },
+      "bms_serial": {
+        "name": "Sériové číslo baterie"
+      },
+      "manufacture_date": {
+        "name": "Datum výroby baterie"
+      },
+      "last_seen": {
+        "name": "Naposledy připojeno"
+      },
+      "transport": {
+        "name": "Protokol / šifrování"
+      },
+      "esc_voltage": {
+        "name": "Napětí (měřené ESC)"
+      },
+      "work_mode": {
+        "name": "Pracovní režim (raw)"
+      },
+      "esc_status": {
+        "name": "Stav ESC (raw)"
+      },
+      "bms_status": {
+        "name": "Stav BMS (raw)"
+      },
+      "kers_level": {
+        "name": "Rekuperace (stav)",
+        "state": {
+          "weak": "Slabá",
+          "medium": "Střední",
+          "strong": "Silná"
+        }
+      },
+      "cell_min_index": {
+        "name": "Číslo nejnižšího článku"
+      },
+      "cell_max_index": {
+        "name": "Číslo nejvyššího článku"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Připojeno k HA"
+      },
+      "charging": {
+        "name": "Nabíjení"
+      },
+      "moving": {
+        "name": "V pohybu"
+      },
+      "error": {
+        "name": "Chyba"
+      },
+      "speed_limited": {
+        "name": "Omezení rychlosti"
+      },
+      "balancing": {
+        "name": "Balancování článků"
+      },
+      "bms_overvoltage": {
+        "name": "Přepětí (BMS)"
+      },
+      "bms_overheat": {
+        "name": "Přehřátí (BMS)"
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Zámek"
+      }
+    },
+    "switch": {
+      "cruise_control": {
+        "name": "Tempomat"
+      },
+      "tail_light": {
+        "name": "Zadní světlo trvale"
+      },
+      "ha_connection": {
+        "name": "Připojení HA"
+      }
+    },
+    "select": {
+      "kers": {
+        "name": "Rekuperace (KERS)",
+        "state": {
+          "weak": "Slabá",
+          "medium": "Střední",
+          "strong": "Silná"
+        }
+      }
+    },
+    "button": {
+      "power_off": {
+        "name": "Vypnout koloběžku"
+      },
+      "reconnect": {
+        "name": "Znovu připojit"
+      }
+    }
+  },
+  "services": {
+    "read_registers": {
+      "name": "Číst registry",
+      "description": "Přečte surové registry z koloběžky (na zkoumání). Vrací hex, 16bitová slova a ASCII.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Koloběžka",
+          "description": "Koloběžka, ze které se čte."
+        },
+        "target": {
+          "name": "Jednotka",
+          "description": "ESC (řídicí jednotka), BMS (baterie) nebo BLE (displej)."
+        },
+        "register": {
+          "name": "Registr",
+          "description": "Počáteční registr (index 16bitového slova), např. 0xB0."
+        },
+        "length": {
+          "name": "Délka",
+          "description": "Počet bajtů (1–64)."
+        }
+      }
+    }
+  },
+  "selector": {
+    "target": {
+      "options": {
+        "esc": "ESC (řídicí jednotka)",
+        "bms": "BMS (baterie)",
+        "ble": "BLE (displej)"
+      }
+    },
+    "energy_reset": {
+      "options": {
+        "midnight": "Každý den o půlnoci",
+        "idle_24h": "24 h po posledním přírůstku",
+        "session": "Pro každé nabíjení / jízdu (nové po 30 min pauzy)",
+        "never": "Nikdy (celkové počítadlo)"
+      }
+    }
+  }
+}

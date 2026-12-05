@@ -1,0 +1,340 @@
+{
+  "config": {
+    "flow_title": "{name}",
+    "step": {
+      "user": {
+        "title": "Choose scooter",
+        "description": "Turn the scooter on and close the Mi Home app (only one app can be connected at a time).",
+        "data": {
+          "address": "Scooter"
+        }
+      },
+      "bluetooth_confirm": {
+        "title": "Xiaomi scooter found",
+        "description": "Set up {name}? Turn the scooter on and close the Mi Home app (only one app can be connected at a time), then submit."
+      },
+      "auth_method": {
+        "title": "Encrypted firmware",
+        "description": "This scooter uses the newer encrypted (MiAuth) protocol. Home Assistant needs a login token.",
+        "menu_options": {
+          "register": "Pair Home Assistant (unpairs Mi Home)",
+          "token": "Enter an existing token (Mi Home keeps working)"
+        }
+      },
+      "token": {
+        "title": "Enter token",
+        "description": "24 hex characters (12 bytes). You can get it with the Xiaomi Cloud Tokens Extractor (log in with the Mi account the scooter is bound to; for BLE devices it prints TOKEN). Experimental - if it is rejected, use pairing instead.",
+        "data": {
+          "token": "Token"
+        }
+      },
+      "register": {
+        "title": "Pair Home Assistant",
+        "description": "WARNING: the scooter will be unpaired from Mi Home. If you later re-add it to Mi Home, Home Assistant has to pair again.\n\n1. Scooter on, Mi Home closed (ideally Bluetooth off on the phone).\n2. Submit - the scooter beeps.\n3. After every beep press the power button briefly (short press only!).\n\nIt can take up to 2 minutes."
+      },
+      "register_failed": {
+        "title": "Pairing failed",
+        "description": "Submit to try again."
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate {name}",
+        "description": "The scooter rejected the connection (firmware update or re-paired in Mi Home). Turn it on, close Mi Home and submit."
+      }
+    },
+    "progress": {
+      "register": "Pairing... after every beep press the scooter's power button briefly."
+    },
+    "error": {
+      "cannot_connect": "Could not connect. Is the scooter on, in range, and no phone connected to it?",
+      "detect_failed": "Could not talk to the scooter: {error}. Details are in Settings → System → Logs (search xiaomi_scooter).",
+      "invalid_auth": "The scooter rejected the token.",
+      "invalid_token_format": "The token must be 24 hex characters.",
+      "register_failed": "Pairing did not complete ({error}). Try again and press the power button after the beep.",
+      "not_bound": "The scooter has no DID - pair it with Mi Home at least once first.",
+      "unknown": "Unexpected error, see the log."
+    },
+    "abort": {
+      "already_configured": "This scooter is already configured.",
+      "already_in_progress": "Setup is already in progress.",
+      "no_devices_found": "No Xiaomi scooter seen by Home Assistant's Bluetooth. Turn it on and try again.",
+      "reauth_successful": "Re-authentication successful."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Options",
+        "data": {
+          "scan_interval": "Poll interval while connected (s)",
+          "energy_reset": "Reset energy charged / discharged"
+        },
+        "data_description": {
+          "energy_reset": "When the two energy counters start again from zero. Utility meters and the Energy dashboard handle the reset automatically."
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "speed": {
+        "name": "Speed"
+      },
+      "avg_speed": {
+        "name": "Average speed"
+      },
+      "odometer": {
+        "name": "Odometer"
+      },
+      "trip_distance": {
+        "name": "Trip distance"
+      },
+      "remaining_range": {
+        "name": "Estimated range"
+      },
+      "ride_time": {
+        "name": "Ride time (since power on)"
+      },
+      "power_on_time": {
+        "name": "Time since power on"
+      },
+      "total_ride_time": {
+        "name": "Total ride time"
+      },
+      "total_power_on_time": {
+        "name": "Total power-on time"
+      },
+      "frame_temperature": {
+        "name": "Controller temperature"
+      },
+      "battery_level": {
+        "name": "Battery"
+      },
+      "bms_battery_level": {
+        "name": "Battery (BMS)"
+      },
+      "battery_voltage": {
+        "name": "Battery voltage"
+      },
+      "battery_current": {
+        "name": "Battery current"
+      },
+      "battery_power": {
+        "name": "Battery power"
+      },
+      "charging_power": {
+        "name": "Charging power"
+      },
+      "discharge_power": {
+        "name": "Discharge power"
+      },
+      "energy_charged": {
+        "name": "Energy charged"
+      },
+      "energy_discharged": {
+        "name": "Energy discharged"
+      },
+      "time_to_full": {
+        "name": "Time to full"
+      },
+      "remaining_capacity": {
+        "name": "Remaining capacity"
+      },
+      "remaining_energy": {
+        "name": "Remaining energy"
+      },
+      "full_capacity": {
+        "name": "Full charge capacity"
+      },
+      "design_capacity": {
+        "name": "Design capacity"
+      },
+      "capacity_ratio": {
+        "name": "Capacity vs. new"
+      },
+      "bms_health": {
+        "name": "Battery health (BMS)"
+      },
+      "cycles": {
+        "name": "Charge cycles"
+      },
+      "charge_count": {
+        "name": "Charge count"
+      },
+      "battery_temperature_1": {
+        "name": "Battery temperature 1"
+      },
+      "battery_temperature_2": {
+        "name": "Battery temperature 2"
+      },
+      "cell_min": {
+        "name": "Lowest cell"
+      },
+      "cell_max": {
+        "name": "Highest cell"
+      },
+      "cell_delta": {
+        "name": "Cell voltage spread"
+      },
+      "cell_voltage": {
+        "name": "Cell {index}"
+      },
+      "error_code": {
+        "name": "Error code"
+      },
+      "warning_code": {
+        "name": "Warning code"
+      },
+      "esc_firmware": {
+        "name": "ESC firmware"
+      },
+      "bms_firmware": {
+        "name": "BMS firmware"
+      },
+      "ble_firmware": {
+        "name": "BLE firmware"
+      },
+      "esc_serial": {
+        "name": "Serial number"
+      },
+      "bms_serial": {
+        "name": "Battery serial number"
+      },
+      "manufacture_date": {
+        "name": "Battery manufacture date"
+      },
+      "last_seen": {
+        "name": "Last connected"
+      },
+      "transport": {
+        "name": "Protocol"
+      },
+      "esc_voltage": {
+        "name": "Voltage (ESC)"
+      },
+      "work_mode": {
+        "name": "Work mode (raw)"
+      },
+      "esc_status": {
+        "name": "ESC status (raw)"
+      },
+      "bms_status": {
+        "name": "BMS status (raw)"
+      },
+      "kers_level": {
+        "name": "KERS level",
+        "state": {
+          "weak": "Weak",
+          "medium": "Medium",
+          "strong": "Strong"
+        }
+      },
+      "cell_min_index": {
+        "name": "Lowest cell number"
+      },
+      "cell_max_index": {
+        "name": "Highest cell number"
+      }
+    },
+    "binary_sensor": {
+      "connected": {
+        "name": "Connected to HA"
+      },
+      "charging": {
+        "name": "Charging"
+      },
+      "moving": {
+        "name": "Moving"
+      },
+      "error": {
+        "name": "Error"
+      },
+      "speed_limited": {
+        "name": "Speed limited"
+      },
+      "balancing": {
+        "name": "Cell balancing"
+      },
+      "bms_overvoltage": {
+        "name": "Overvoltage (BMS)"
+      },
+      "bms_overheat": {
+        "name": "Overheat (BMS)"
+      }
+    },
+    "lock": {
+      "lock": {
+        "name": "Lock"
+      }
+    },
+    "switch": {
+      "cruise_control": {
+        "name": "Cruise control"
+      },
+      "tail_light": {
+        "name": "Tail light always on"
+      },
+      "ha_connection": {
+        "name": "HA connection"
+      }
+    },
+    "select": {
+      "kers": {
+        "name": "Energy recovery (KERS)",
+        "state": {
+          "weak": "Weak",
+          "medium": "Medium",
+          "strong": "Strong"
+        }
+      }
+    },
+    "button": {
+      "power_off": {
+        "name": "Power off"
+      },
+      "reconnect": {
+        "name": "Reconnect"
+      }
+    }
+  },
+  "services": {
+    "read_registers": {
+      "name": "Read registers",
+      "description": "Read raw registers from the scooter (for exploring). Returns hex, 16-bit words and ASCII.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Scooter",
+          "description": "The scooter to read from."
+        },
+        "target": {
+          "name": "Unit",
+          "description": "ESC (controller), BMS (battery) or BLE (dashboard)."
+        },
+        "register": {
+          "name": "Register",
+          "description": "Start register (16-bit word index), e.g. 0xB0."
+        },
+        "length": {
+          "name": "Length",
+          "description": "Number of bytes to read (1-64)."
+        }
+      }
+    }
+  },
+  "selector": {
+    "target": {
+      "options": {
+        "esc": "ESC (controller)",
+        "bms": "BMS (battery)",
+        "ble": "BLE (dashboard)"
+      }
+    },
+    "energy_reset": {
+      "options": {
+        "midnight": "Every day at midnight",
+        "idle_24h": "24 h after the last increase",
+        "session": "Per charge / per ride (new one after a 30 min pause)",
+        "never": "Never (lifetime counter)"
+      }
+    }
+  }
+}

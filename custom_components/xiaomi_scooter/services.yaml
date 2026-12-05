@@ -1,0 +1,29 @@
+read_registers:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: xiaomi_scooter
+    target:
+      required: true
+      default: esc
+      selector:
+        select:
+          options:
+            - esc
+            - bms
+            - ble
+          translation_key: target
+    register:
+      required: true
+      example: "0xB0"
+      selector:
+        text:
+    length:
+      default: 2
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
