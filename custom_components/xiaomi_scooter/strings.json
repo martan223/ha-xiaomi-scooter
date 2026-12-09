@@ -233,6 +233,30 @@
       },
       "cell_max_index": {
         "name": "Highest cell number"
+      },
+      "last_ride_distance": {
+        "name": "Last ride distance"
+      },
+      "last_ride_energy": {
+        "name": "Last ride energy"
+      },
+      "last_ride_consumption": {
+        "name": "Last ride consumption"
+      },
+      "avg_consumption": {
+        "name": "Average consumption"
+      },
+      "range_by_consumption": {
+        "name": "Range by own consumption"
+      },
+      "pack_resistance": {
+        "name": "Battery internal resistance"
+      },
+      "cell_resistance_max": {
+        "name": "Highest cell resistance"
+      },
+      "cell_resistance_max_index": {
+        "name": "Cell with highest resistance"
       }
     },
     "binary_sensor": {
@@ -275,6 +299,9 @@
       },
       "ha_connection": {
         "name": "HA connection"
+      },
+      "eco_mode": {
+        "name": "Energy saving mode (ECO)"
       }
     },
     "select": {
@@ -316,6 +343,20 @@
         "length": {
           "name": "Length",
           "description": "Number of bytes to read (1-64)."
+        }
+      }
+    },
+    "dump_registers": {
+      "name": "Dump registers",
+      "description": "Reads all ESC (0x00-0xFF), BMS and BLE (0x00-0x7F) registers. Saves them to /config/xiaomi_scooter_dumps/ and returns them. Dumps taken in different states (standing, riding, charging, ECO on/off…) show where further values are hidden.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Scooter",
+          "description": "The scooter to read from."
+        },
+        "save_file": {
+          "name": "Save to file",
+          "description": "Also save the dump as JSON in /config/xiaomi_scooter_dumps/."
         }
       }
     }

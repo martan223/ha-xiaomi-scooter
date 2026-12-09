@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 from homeassistant.components.binary_sensor import (
     BinarySensorDeviceClass,
     BinarySensorEntity,
@@ -85,6 +87,16 @@ class ScooterBinarySensor(ScooterEntity, BinarySensorEntity):
         """Return the state."""
         value = self._value
         return None if value is None else bool(value)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """Which cells are being balanced."""
+        if self._key != "balancing":
+            return None
+        bits = self.coordinator.data.get("balancing_bits")
+        if bits is None:
+            return None
+        return {"cells": [n + 1 for n in range(16) if bits >> n & 1]}
 
 
 class ConnectedSensor(ScooterEntity, BinarySensorEntity):

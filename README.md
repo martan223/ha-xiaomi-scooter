@@ -16,9 +16,13 @@ Works with the Home Assistant Bluetooth stack, so both the built-in adapter and 
 
 **Battery:** state of charge, voltage, current (+ discharging / − charging), power, **charging power**, discharge power, **energy charged / discharged** (Wh, `total_increasing`, usable in the Energy dashboard), estimated time to full, remaining capacity (mAh) and energy (Wh), full-charge vs. design capacity, BMS health, charge cycles and charge count, two pack temperatures, all 10 cell voltages, lowest / highest cell (value and cell number), cell spread, balancing, BMS over-voltage / over-heat, *charging* binary sensor.
 
+**Ride analytics:** last ride distance, energy and **consumption (Wh/km)**, running average consumption and **range by your own consumption**. Computed from the odometer and the BMS remaining capacity between two observations, so a ride outside Bluetooth range is captured when the scooter comes back.
+
+**Battery health analytics:** **internal resistance** of the pack and of every cell group (DC resistance estimated from the voltage drop when the current changes – e.g. when the charger is plugged in or while riding), highest cell resistance and which cell it is. Tells apart a cell group with lower capacity from one with higher resistance.
+
 **Info / diagnostics:** error and warning codes (with description), ESC / BMS / BLE firmware, serial numbers, battery manufacture date, last connected, transport in use. Raw status registers are available as disabled-by-default entities.
 
-**Controls:** lock (refused while moving), cruise control, tail light always on, KERS level, power off (refused while moving), *HA connection* switch (temporarily release the scooter so the phone app can connect) and a reconnect button.
+**Controls:** lock (refused while moving), cruise control, tail light always on, KERS level, energy saving mode (ECO, experimental – register documented for the M365), power off (refused while moving), *HA connection* switch (temporarily release the scooter so the phone app can connect) and a reconnect button.
 
 Lifetime-type values (odometer, battery %, cycles, firmware, energy counters…) keep their last known value while the scooter is off and survive restarts; live values (speed, current, power, temperatures…) become `unavailable`.
 
@@ -63,7 +67,8 @@ If the firmware later changes or the token is rejected, a re-authentication flow
 
 ## Exploring registers
 
-The action `xiaomi_scooter.read_registers` reads any ESC / BMS / BLE registers and returns hex, 16-bit words and ASCII – handy for finding further values.
+- `xiaomi_scooter.read_registers` reads any ESC / BMS / BLE registers and returns hex, 16-bit words and ASCII.
+- `xiaomi_scooter.dump_registers` reads **all** registers (ESC 0x00–0xFF, BMS and BLE 0x00–0x7F), saves them to `/config/xiaomi_scooter_dumps/` and returns them. Dumps taken in different states (standing, riding, charging, ECO on/off, other speed mode…) show where further values are hidden – contributions welcome.
 
 ## Troubleshooting
 
@@ -93,6 +98,10 @@ Integrace pro Home Assistant, která se přes Bluetooth LE připojí ke kolobě�
 **Instalace:** HACS → ⋮ → *Vlastní repozitáře* → `https://github.com/martan223/ha-xiaomi-scooter` (kategorie *Integrace*), nainstalovat a restartovat HA. Nebo ručně zkopírovat `custom_components/xiaomi_scooter` do `/config/custom_components/`.
 
 **Nastavení:** zapni koloběžku, zavři Mi Home (koloběžka unese jen jedno připojení) a potvrď nalezené zařízení. Integrace sama pozná protokol. U šifrovaného firmwaru nabídne spárování (po pípnutí krátce stisknout tlačítko napájení; odpáruje Mi Home) nebo zadání tokenu.
+
+**Analýzy:** spotřeba Wh/km za poslední jízdu i průměrná, dojezd podle vlastní spotřeby, vnitřní odpor baterie a jednotlivých článků.
+
+**Výpis registrů:** akce `xiaomi_scooter.dump_registers` uloží všechny registry do `/config/xiaomi_scooter_dumps/` – pomáhá najít další hodnoty.
 
 **Možnosti:** interval čtení a nulování nabité/odebrané energie (o půlnoci, 24 h po posledním přírůstku, pro každé nabíjení/jízdu, nebo nikdy).
 

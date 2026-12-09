@@ -233,6 +233,30 @@
       },
       "cell_max_index": {
         "name": "Číslo nejvyššího článku"
+      },
+      "last_ride_distance": {
+        "name": "Poslední jízda – vzdálenost"
+      },
+      "last_ride_energy": {
+        "name": "Poslední jízda – energie"
+      },
+      "last_ride_consumption": {
+        "name": "Poslední jízda – spotřeba"
+      },
+      "avg_consumption": {
+        "name": "Průměrná spotřeba"
+      },
+      "range_by_consumption": {
+        "name": "Dojezd podle spotřeby"
+      },
+      "pack_resistance": {
+        "name": "Vnitřní odpor baterie"
+      },
+      "cell_resistance_max": {
+        "name": "Nejvyšší odpor článku"
+      },
+      "cell_resistance_max_index": {
+        "name": "Článek s nejvyšším odporem"
       }
     },
     "binary_sensor": {
@@ -275,6 +299,9 @@
       },
       "ha_connection": {
         "name": "Připojení HA"
+      },
+      "eco_mode": {
+        "name": "Úsporný režim (ECO)"
       }
     },
     "select": {
@@ -316,6 +343,20 @@
         "length": {
           "name": "Délka",
           "description": "Počet bajtů (1–64)."
+        }
+      }
+    },
+    "dump_registers": {
+      "name": "Výpis registrů",
+      "description": "Přečte všechny registry ESC (0x00–0xFF), BMS a BLE (0x00–0x7F), uloží je do /config/xiaomi_scooter_dumps/ a vrátí je. Výpisy z různých stavů (stojí, jede, nabíjí, ECO zap/vyp…) ukážou, kde se skrývají další hodnoty.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Koloběžka",
+          "description": "Koloběžka, ze které se čte."
+        },
+        "save_file": {
+          "name": "Uložit do souboru",
+          "description": "Uložit výpis také jako JSON do /config/xiaomi_scooter_dumps/."
         }
       }
     }

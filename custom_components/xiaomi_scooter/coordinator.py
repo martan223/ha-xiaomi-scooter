@@ -19,6 +19,11 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 from homeassistant.util import dt as dt_util
 
+from .analytics import (
+    ResistanceEstimator,
+    derive_consumption_outputs,
+    update_consumption,
+)
 from .client import (
     AuthRequired,
     InvalidAuth,
@@ -101,6 +106,7 @@ class ScooterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             CONF_ENERGY_RESET, DEFAULT_ENERGY_RESET
         )
         self._new_ride = False  # set on (re)connect after a long pause
+        self._resistance = ResistanceEstimator()
 
         self.data = {"connected": False}
 
@@ -255,6 +261,7 @@ class ScooterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             self._new_ride = True
         self._client = client
         self.transport = transport
+        self._resistance.reset()
         self._auth_failures = 0
         self._connect_failures = 0
         self._poll_count = 0
@@ -316,10 +323,21 @@ class ScooterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 data["connected"] = False
                 return data
 
+        prev = {
+            key: data.get(key)
+            for key in (
+                "odometer",
+                "remaining_capacity",
+                "battery_voltage",
+                "charge_count",
+            )
+        }
         data.update(new)
         data["connected"] = True
         data["transport"] = str(self.transport)
         self._derive(data)
+        update_consumption(data, prev, dt_util.utcnow())
+        derive_consumption_outputs(data)
         self._push_device_info(data)
         return data
 
@@ -372,6 +390,7 @@ class ScooterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             data["discharge_power"] = round(max(0.0, power), 1)
             data["charging"] = bool(data.get("bms_charging_flag")) or amp < -0.05
             self._integrate_energy(data, now_mono, power)
+            self._resistance.update(data, now_mono)
 
             remaining = data.get("remaining_capacity")
             if remaining is not None:
@@ -518,6 +537,33 @@ class ScooterCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 await client.write(Target.ESC, register, value.to_bytes(2, "little"))
             except ScooterError as err:
                 raise HomeAssistantError(f"Zápis selhal: {err}") from err
+
+    async def async_dump_registers(self) -> dict[str, dict[str, int]]:
+        """Read every register of ESC (0x00-0xFF), BMS and BLE (0x00-0x7F)."""
+        result: dict[str, dict[str, int]] = {}
+        async with self._lock:
+            client = self._client
+            if client is None or not client.is_connected:
+                raise HomeAssistantError("Koloběžka není připojená")
+            for target, end in ((Target.ESC, 0x100), (Target.BMS, 0x80), (Target.BLE, 0x80)):
+                words: dict[str, int] = {}
+                for start in range(0, end, 16):
+                    try:
+                        payload = await client.read(
+                            target, start, 32, timeout=1.0, retries=1
+                        )
+                    except (ScooterTimeout, ProtocolError):
+                        if start == 0 and target is Target.BLE:
+                            break  # BLE board does not answer reads at all
+                        continue
+                    except ScooterError as err:
+                        raise HomeAssistantError(f"Čtení selhalo: {err}") from err
+                    for i in range(min(16, len(payload) // 2)):
+                        words[f"0x{start + i:02X}"] = int.from_bytes(
+                            payload[i * 2 : i * 2 + 2], "little"
+                        )
+                result[target.name.lower()] = words
+        return result
 
     async def async_read_raw(self, target: Target, register: int, length: int) -> bytes:
         """Read arbitrary registers (for the read_registers action)."""

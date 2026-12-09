@@ -36,6 +36,40 @@ from .protocol import CELL_COUNT, ERROR_CODES, KERS_LEVELS
 PARALLEL_UPDATES = 0
 
 MAH = "mAh"
+WH_PER_KM = "Wh/km"
+MILLIOHM = "mΩ"
+
+# Sensor key -> (attribute, coordinator data key) pairs that carry hidden
+# state across restarts (counters / estimators that are not entity values).
+RESTORE_ATTRS: dict[str, tuple[tuple[str, str], ...]] = {
+    "energy_charged": (
+        ("last_increase", "energy_charged_changed"),
+        ("period_start", "energy_charged_reset"),
+        ("last_charging", "charging_last_seen"),
+    ),
+    "energy_discharged": (
+        ("last_increase", "energy_discharged_changed"),
+        ("period_start", "energy_discharged_reset"),
+    ),
+    "last_ride_distance": (
+        ("ride_km", "ride_km"),
+        ("ride_wh", "ride_wh"),
+        ("ride_energy_known", "ride_energy_known"),
+        ("ride_last_move", "ride_last_move"),
+    ),
+    "avg_consumption": (
+        ("window_km", "consumption_window_km"),
+        ("window_wh", "consumption_window_wh"),
+    ),
+    "pack_resistance": (
+        ("samples", "resistance_samples"),
+        *((f"cell_{n}", f"cell_{n}_resistance") for n in range(1, CELL_COUNT + 1)),
+    ),
+}
+
+
+def _iso(value: Any) -> str | None:
+    return value.isoformat() if isinstance(value, datetime) else None
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -313,6 +347,71 @@ SENSORS: tuple[ScooterSensorDescription, ...] = (
         entity_category=DIAG,
     ),
     _v("cell_min_index", entity_category=DIAG, icon="mdi:battery-arrow-down"),
+    # --- analytics --------------------------------------------------------
+    _v(
+        "last_ride_distance",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_display_precision=2,
+        sticky=True,
+        icon="mdi:map-marker-distance",
+    ),
+    _v(
+        "last_ride_energy",
+        device_class=SensorDeviceClass.ENERGY,
+        native_unit_of_measurement=UnitOfEnergy.WATT_HOUR,
+        suggested_display_precision=1,
+        sticky=True,
+    ),
+    _v(
+        "last_ride_consumption",
+        native_unit_of_measurement=WH_PER_KM,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        sticky=True,
+        icon="mdi:gauge",
+    ),
+    _v(
+        "avg_consumption",
+        native_unit_of_measurement=WH_PER_KM,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        sticky=True,
+        icon="mdi:gauge",
+    ),
+    _v(
+        "range_by_consumption",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        sticky=True,
+        icon="mdi:map-marker-path",
+    ),
+    _v(
+        "pack_resistance",
+        native_unit_of_measurement=MILLIOHM,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=0,
+        sticky=True,
+        entity_category=DIAG,
+        icon="mdi:omega",
+    ),
+    _v(
+        "cell_resistance_max",
+        native_unit_of_measurement=MILLIOHM,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        sticky=True,
+        entity_category=DIAG,
+        icon="mdi:omega",
+    ),
+    _v(
+        "cell_resistance_max_index",
+        sticky=True,
+        entity_category=DIAG,
+        icon="mdi:battery-alert-variant-outline",
+    ),
     _v("cell_max_index", entity_category=DIAG, icon="mdi:battery-arrow-up"),
     # --- status / info ----------------------------------------------------
     _v("error_code", entity_category=DIAG, icon="mdi:alert-circle-outline"),
@@ -400,8 +499,8 @@ class ScooterSensor(ScooterEntity, RestoreSensor):
     async def async_added_to_hass(self) -> None:
         """Restore the last known value of sticky sensors."""
         await super().async_added_to_hass()
-        if self._key in ENERGY_KEYS:
-            await self._async_restore_energy_meta()
+        if self._key in RESTORE_ATTRS:
+            await self._async_restore_meta()
         if not self._sticky or self._value is not None:
             return
         last = await self.async_get_last_sensor_data()
@@ -429,23 +528,23 @@ class ScooterSensor(ScooterEntity, RestoreSensor):
                 value = int(value)
         self.coordinator.data[self._key] = value
 
-    async def _async_restore_energy_meta(self) -> None:
-        """Restore the timestamps the reset policy needs (from attributes)."""
+    async def _async_restore_meta(self) -> None:
+        """Restore hidden state kept in this sensor's attributes."""
         state = await self.async_get_last_state()
         if state is None:
             return
         data = self.coordinator.data
-        for attr, key in (
-            ("last_increase", f"{self._key}_changed"),
-            ("period_start", f"{self._key}_reset"),
-            ("last_charging", "charging_last_seen"),
-        ):
+        for attr, key in RESTORE_ATTRS[self._key]:
             raw = state.attributes.get(attr)
-            if key in data or not isinstance(raw, str):
+            if key in data or raw is None:
                 continue
-            parsed = dt_util.parse_datetime(raw)
-            if parsed is not None:
+            if isinstance(raw, str):
+                parsed = dt_util.parse_datetime(raw)
+                if parsed is None:
+                    continue
                 data[key] = parsed
+            else:
+                data[key] = raw
 
     @property
     def native_value(self) -> Any:
@@ -478,10 +577,6 @@ class ScooterSensor(ScooterEntity, RestoreSensor):
         elif key == "battery_current":
             return {"sign": "+ = vybíjení, - = nabíjení"}
         elif key in ENERGY_KEYS:
-
-            def _iso(value: Any) -> str | None:
-                return value.isoformat() if isinstance(value, datetime) else None
-
             attrs = {
                 "reset_mode": self.coordinator.energy_reset,
                 "period_start": _iso(data.get(f"{key}_reset")),
@@ -489,5 +584,22 @@ class ScooterSensor(ScooterEntity, RestoreSensor):
             }
             if key == "energy_charged":
                 attrs["last_charging"] = _iso(data.get("charging_last_seen"))
+            return attrs
+        elif key == "last_ride_distance":
+            return {
+                "ride_km": data.get("ride_km"),
+                "ride_wh": data.get("ride_wh"),
+                "ride_energy_known": data.get("ride_energy_known"),
+                "ride_last_move": _iso(data.get("ride_last_move")),
+            }
+        elif key == "avg_consumption":
+            return {
+                "window_km": data.get("consumption_window_km"),
+                "window_wh": data.get("consumption_window_wh"),
+            }
+        elif key == "pack_resistance":
+            attrs = {"samples": data.get("resistance_samples")}
+            for n in range(1, CELL_COUNT + 1):
+                attrs[f"cell_{n}"] = data.get(f"cell_{n}_resistance")
             return attrs
         return None

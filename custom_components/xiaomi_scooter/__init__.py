@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 import voluptuous as vol
@@ -17,8 +19,9 @@ from homeassistant.core import (
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
-from .const import DOMAIN, SERVICE_READ_REGISTERS
+from .const import DOMAIN, SERVICE_DUMP_REGISTERS, SERVICE_READ_REGISTERS
 from .coordinator import ScooterConfigEntry, ScooterCoordinator
 from .protocol import Target
 
@@ -57,18 +60,71 @@ READ_SCHEMA = vol.Schema(
 )
 
 
+DUMP_SCHEMA = vol.Schema(
+    {
+        vol.Required("config_entry_id"): cv.string,
+        vol.Optional("save_file", default=True): cv.boolean,
+    }
+)
+
+
+def _coordinator(hass: HomeAssistant, entry_id: str) -> ScooterCoordinator:
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.domain != DOMAIN or entry.state is not ConfigEntryState.LOADED:
+        raise ServiceValidationError("Unknown or not loaded scooter entry")
+    return entry.runtime_data
+
+
+def _write_dump(path: Path, content: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(content, indent=2), encoding="utf-8")
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
-    """Register the read_registers action."""
+    """Register the read_registers and dump_registers actions."""
+
+    async def _dump_registers(call: ServiceCall) -> ServiceResponse:
+        coordinator = _coordinator(hass, call.data["config_entry_id"])
+        dump = await coordinator.async_dump_registers()
+        now = dt_util.now()
+        content: dict[str, Any] = {
+            "time": now.isoformat(),
+            "state": {
+                key: coordinator.data.get(key)
+                for key in (
+                    "speed",
+                    "battery_current",
+                    "battery_voltage",
+                    "charging",
+                    "locked",
+                    "eco_mode_raw",
+                    "work_mode",
+                    "esc_firmware",
+                    "ble_firmware",
+                    "bms_firmware",
+                )
+            },
+            **dump,
+        }
+        response: dict[str, Any] = dict(content)
+        if call.data["save_file"]:
+            path = Path(hass.config.path("xiaomi_scooter_dumps")) / (
+                f"dump_{now:%Y%m%d_%H%M%S}.json"
+            )
+            await hass.async_add_executor_job(_write_dump, path, content)
+            response["file"] = str(path)
+        return response
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_DUMP_REGISTERS,
+        _dump_registers,
+        schema=DUMP_SCHEMA,
+        supports_response=SupportsResponse.OPTIONAL,
+    )
 
     async def _read_registers(call: ServiceCall) -> ServiceResponse:
-        entry = hass.config_entries.async_get_entry(call.data["config_entry_id"])
-        if (
-            entry is None
-            or entry.domain != DOMAIN
-            or entry.state is not ConfigEntryState.LOADED
-        ):
-            raise ServiceValidationError("Unknown or not loaded scooter entry")
-        coordinator: ScooterCoordinator = entry.runtime_data
+        coordinator = _coordinator(hass, call.data["config_entry_id"])
         register: int = call.data["register"]
         payload = await coordinator.async_read_raw(
             Target[call.data["target"].upper()], register, call.data["length"]

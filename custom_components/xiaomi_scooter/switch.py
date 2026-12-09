@@ -13,7 +13,7 @@ from homeassistant.helpers.restore_state import RestoreEntity
 
 from .coordinator import ScooterConfigEntry, ScooterCoordinator
 from .entity import ScooterEntity
-from .protocol import REG_CRUISE, REG_TAIL_LIGHT
+from .protocol import REG_CRUISE, REG_ECO, REG_TAIL_LIGHT
 
 PARALLEL_UPDATES = 1
 
@@ -33,6 +33,14 @@ SWITCHES = (
         register=REG_CRUISE,
         on_value=1,
         icon="mdi:speedometer",
+        entity_category=EntityCategory.CONFIG,
+    ),
+    ScooterSwitchDescription(
+        key="eco_mode",
+        translation_key="eco_mode",
+        register=REG_ECO,
+        on_value=1,
+        icon="mdi:leaf",
         entity_category=EntityCategory.CONFIG,
     ),
     ScooterSwitchDescription(

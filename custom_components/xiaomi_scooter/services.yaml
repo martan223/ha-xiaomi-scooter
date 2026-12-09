@@ -27,3 +27,15 @@ read_registers:
           min: 1
           max: 64
           mode: box
+
+dump_registers:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: xiaomi_scooter
+    save_file:
+      default: true
+      selector:
+        boolean:

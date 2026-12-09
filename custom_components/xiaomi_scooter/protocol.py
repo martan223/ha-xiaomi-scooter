@@ -410,6 +410,12 @@ def parse_esc_voltage(p: bytes) -> dict[str, Any]:
     return {"esc_voltage": _u16(p, 0) / 100}
 
 
+def parse_esc_eco(p: bytes) -> dict[str, Any]:
+    """ESC 0x75: energy saving (ECO) mode - documented for M365."""
+    raw = _u16(p, 0)
+    return {"eco_mode": raw != 0 if raw in (0, 1) else None, "eco_mode_raw": raw}
+
+
 def parse_esc_settings(p: bytes) -> dict[str, Any]:
     """ESC 0x7B-0x7D: KERS level, cruise control, tail light."""
     return {
@@ -503,6 +509,7 @@ POLL_BLOCKS: tuple[ReadBlock, ...] = (
     ReadBlock("esc_times", Target.ESC, 0x3A, 4, parse_esc_times),
     ReadBlock("esc_range", Target.ESC, 0x25, 2, parse_esc_range),
     ReadBlock("esc_settings", Target.ESC, 0x7B, 6, parse_esc_settings),
+    ReadBlock("esc_eco", Target.ESC, 0x75, 2, parse_esc_eco),
     # slow
     ReadBlock("esc_totals", Target.ESC, 0x32, 8, parse_esc_totals, 6),
     ReadBlock("esc_voltage", Target.ESC, 0x47, 2, parse_esc_voltage, 3),
@@ -514,6 +521,7 @@ POLL_BLOCKS: tuple[ReadBlock, ...] = (
 REG_LOCK = 0x70  # write 1 -> lock
 REG_UNLOCK = 0x71  # write 1 -> unlock
 REG_POWER_OFF = 0x79  # write 1 -> power off
+REG_ECO = 0x75  # 0 off, 1 on (energy saving mode)
 REG_KERS = 0x7B  # 0 weak, 1 medium, 2 strong
 REG_CRUISE = 0x7C  # 0 off, 1 on
 REG_TAIL_LIGHT = 0x7D  # 0 off, 2 on

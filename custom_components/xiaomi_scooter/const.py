@@ -35,3 +35,4 @@ ENERGY_KEYS = ("energy_charged", "energy_discharged")
 MOVING_SPEED = 1.0
 
 SERVICE_READ_REGISTERS = "read_registers"
+SERVICE_DUMP_REGISTERS = "dump_registers"

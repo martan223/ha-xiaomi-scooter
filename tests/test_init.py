@@ -229,3 +229,39 @@ async def test_options_and_reauth_with_token(hass: HomeAssistant, ble) -> None:
         assert entry.runtime_data.connected
         assert entry.runtime_data.energy_reset == "session"
         assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_dump_eco_and_balancing(hass: HomeAssistant, ble, tmp_path) -> None:
+    scooter = FakeScooter(transport="plain")
+    scooter.bms[0x36 * 2] = 0b0100_0001  # balancing cells 1 and 7
+    entry = await _setup(hass, scooter, [], **{CONF_TRANSPORT: "plain"})
+    coordinator = entry.runtime_data
+    await coordinator.async_refresh()
+
+    state = hass.states.get("binary_sensor.miscooter1234_cell_balancing")
+    assert state.state == "on"
+    assert state.attributes["cells"] == [1, 7]
+
+    assert _state(hass, "switch.miscooter1234_energy_saving_mode_eco") == "off"
+    await hass.services.async_call(
+        "switch",
+        "turn_on",
+        {"entity_id": "switch.miscooter1234_energy_saving_mode_eco"},
+        blocking=True,
+    )
+    assert (0x20, 0x75, b"\x01\x00") in scooter.writes
+
+    with patch.object(hass.config, "config_dir", str(tmp_path)):
+        resp = await hass.services.async_call(
+            DOMAIN,
+            "dump_registers",
+            {"config_entry_id": entry.entry_id},
+            blocking=True,
+            return_response=True,
+        )
+    assert resp["esc"]["0x1A"] == 0x0155
+    assert resp["bms"]["0x34"] == 4105
+    assert resp["ble"] == {}  # the fake BLE board does not answer
+    assert (tmp_path / "xiaomi_scooter_dumps").is_dir()
+    assert resp["file"].endswith(".json")
+    assert await hass.config_entries.async_unload(entry.entry_id)
